@@ -1,0 +1,152 @@
+[identity]
+account = "JAY201368"
+name = "JAY"
+unit = "UNIT 201368"
+bench = "MODULAR ENGINEERING BENCH"
+institution = "NANJING UNIVERSITY  ·  SOFTWARE INSTITUTE"
+role = "Undergraduate · Software Institute, Nanjing University"
+degree = "B.Eng. Candidate  ·  Systems & Interface Engineering"
+positioning = "Building deterministic agent runtimes, structured workflows, and tactile software."
+revision = "REV.2026"
+institute_code = "NJU-SE"
+
+[[tracks]]
+title = "Agent Systems Engineering"
+tags = "Runtime · Protocols · Isolation"
+segments = 12
+node = "RUNTIME"
+
+[[tracks]]
+title = "Agent Workflows & Skills"
+tags = "Orchestration · Contracts · Gates"
+segments = 9
+node = "WORKFLOW"
+
+[[tracks]]
+title = "Full-Stack Web Apps"
+tags = "End-to-End · Tactile UI"
+segments = 6
+node = "SURFACE"
+
+[[tracks]]
+title = "Photography Tools"
+tags = "14-Bit RAW · Color · Optics"
+segments = 4
+node = "OPTICS"
+
+[[traits]]
+code = "ARCH"
+label = "System Boundaries"
+angle = 35
+
+[[traits]]
+code = "UX"
+label = "Layered Disclosure"
+angle = 55
+
+[[traits]]
+code = "EDIT"
+label = "Content Precision"
+angle = 20
+
+[[traits]]
+code = "FORM"
+label = "Tactile Craft"
+angle = 45
+
+[[repositories]]
+name = "CodingAgentNeo"
+slug = "coding-agent-neo"
+bay = "A"
+domain = "Agent Systems"
+stack = "PYTHON 3.12"
+nodes = ["LLM", "6 TOOLS", "JSONL", "COMPACT"]
+summary = ["Local coding agent runtime built from scratch.", "Zero frameworks, permission walls & linear resume."]
+strip = "CLI  ·  HTTP/SSE  ·  VUE WEB GUI"
+priority = "P1 CORE"
+mechanism = "The session store appends numbered events to JSONL. On resume it distinguishes an incomplete final record from corruption earlier in the log."
+craft = "The Vue timeline groups tool calls into cards and brings permission requests into a dedicated approval dialog."
+
+[[repositories]]
+name = "codex-castor"
+slug = "codex-castor"
+bay = "A"
+domain = "Systems & Workflow"
+stack = "PYTHON · MCP"
+nodes = ["GEMINI ARCH", "ASYNC MCP", "CODEX"]
+summary = ["Zero-dependency async MCP bridge & orchestrator.", "Zero polling, Git worktree isolation & telemetry."]
+strip = "7 MCP TOOLS  ·  CODEX MONITOR  ·  SKILL"
+priority = "P1 · P2"
+mechanism = "The MCP server can fork a Git worktree at a chosen commit for a Codex task. Each review round keeps its own event log."
+craft = "The monitor puts the worker's model, reasoning effort and elapsed time beside its live activity."
+
+[[repositories]]
+name = "maestro"
+slug = "maestro"
+bay = "B"
+domain = "Skills"
+stack = "PYTHON"
+nodes = ["GRILL", "SPEC", "STAGE"]
+summary = ["Requirement-driven Codex skill", "with durable contracts, tiered", "subagents & stage gates."]
+strip = "CODEX SKILL · GUIDE"
+priority = "P2"
+mechanism = "The workflow validator walks task dependencies to detect cycles and flags completed tasks whose prerequisites are still open."
+craft = "Acceptance items sit beside the work they govern, so a reviewer can trace a stage decision back to its contract."
+
+[[repositories]]
+name = "HikariDaily"
+slug = "hikari-daily"
+bay = "B"
+domain = "Web"
+stack = "TS · LANGGRAPH"
+nodes = ["FOLD", "DIAL", "PLAN"]
+summary = ["Photography weather daily with", "folding broadsheet, 24h dial", "and Smyth-sewn field planner."]
+strip = "WEB APP · DEMO"
+priority = "P3 · P4"
+mechanism = "Account planner edits carry an operation ID and a notebook revision. A saved receipt lets the server recognize a retried edit."
+craft = "A folding weather sheet opens onto a 24-hour dial. The field planner gives the photographer a place to record a shooting plan."
+
+[[repositories]]
+name = "zf2lumix"
+slug = "zf2lumix"
+bay = "B"
+domain = "Photo"
+stack = "PYTHON · MACOS"
+nodes = ["14-BIT NEF", "S5M2 RW2"]
+summary = ["Offline Nikon Zf to S5M2 RW2", "desktop converter with knob,", "dot-matrix LCD & paper ledger."]
+strip = "DESKTOP · FILMSTRIP"
+priority = "P4"
+mechanism = "The converter maps the Nikon mosaic into S5M2 geometry, encodes RW2 stripes, then decodes the file to check its samples and crop before saving."
+craft = "A filmstrip keeps the batch in view while a rotary control selects the conversion profile and a paper ledger records the run."
+
+[[surfaces]]
+label = "codex-castor Guide"
+url = "https://jay201368.github.io/codex-castor/"
+
+[[surfaces]]
+label = "maestro Guide"
+url = "https://jay201368.github.io/maestro/"
+
+[[surfaces]]
+label = "HikariDaily Demo"
+url = "https://hikari.jay2312.top/"
+
+[[surfaces]]
+label = "zf2lumix Guide"
+url = "https://jay201368.github.io/zf2lumix/"
+
+[[principles]]
+title = "Architecture & Boundaries"
+body = "Give each boundary a contract. Write down what crosses it, who owns the state, and how work resumes after an interruption."
+
+[[principles]]
+title = "User Experience"
+body = "Keep the next action in view. Let the person doing the work open the trace when a decision needs explaining."
+
+[[principles]]
+title = "Editorial Precision"
+body = "Use the same name for an operation on its control, in the log, and in the guide."
+
+[[principles]]
+title = "Tactile Interface Craft"
+body = "Give a dial distinct stops and a display a readable resting state. Each visual cue should tell the operator something about the instrument."
