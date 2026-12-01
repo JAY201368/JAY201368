@@ -40,20 +40,3 @@
 <p align="center">
 <sub><code>LIVE SURFACES</code> · <a href="https://jay201368.github.io/codex-castor/">codex-castor Guide ↗</a> · <a href="https://jay201368.github.io/maestro/">maestro Guide ↗</a> · <a href="https://hikari.jay2312.top/">HikariDaily Demo ↗</a> · <a href="https://jay201368.github.io/zf2lumix/">zf2lumix Guide ↗</a></sub>
 </p>
-
-<details>
-<summary><strong>How I Build</strong> — architecture, user experience, content &amp; interface craft</summary>
-
-**Systems &amp; Architecture** — Prefer explicit boundaries, inspectable state, and clean lifecycles over opaque framework abstractions.  
-In [CodingAgentNeo](https://github.com/JAY201368/CodingAgentNeo), the coding loop, tool protocol, permission policy (ask/auto/deny), append-only JSONL history, and incremental context compaction are built from zero in Python 3.12. In [codex-castor](https://github.com/JAY201368/codex-castor) and [maestro](https://github.com/JAY201368/maestro), multi-agent delivery relies on zero-polling async dispatch, isolated Git worktrees, durable project contracts, and explicit stage gates.
-
-**User Experience** — Disclose complexity by layer, keep user agency explicit, and fit each workflow to its real reading context.  
-[codex-castor](https://github.com/JAY201368/codex-castor) surfaces live worker progress, active model, and reasoning effort in a zero-token monitor while letting the architect stay idle until wakeup. [HikariDaily](https://github.com/JAY201368/HikariDaily) stays local-first with explicit account import and sync, and re-architects its desktop spreads into single-page mobile reading rather than shrinking desktop views.
-
-**Content Presentation** — Separate computed facts from model prose, keep naming consistent, and cut filler or defensive disclaimers.  
-[HikariDaily](https://github.com/JAY201368/HikariDaily) puts weather forecasts, solar geometry, and photography heuristics on one unified timeline while labeling each source honestly. [maestro](https://github.com/JAY201368/maestro) distills open-ended requirements into confirmed engineering records and illustrated guides that survive context resets.
-
-**Interface &amp; Interaction Aesthetics** — Default to calm editorial order; when using physical metaphors, honor real physical causality.  
-[HikariDaily](https://github.com/JAY201368/HikariDaily) folds a morning broadsheet twice along creases into a camera bag as a 24-hour dial rises out, paired with a spread-paginated field handbook and a Smyth-sewn shooting planner. [zf2lumix](https://github.com/JAY201368/zf2lumix) wraps an offline 14-bit RAW pipeline in a mahogany-and-deep-green console with detented calibration knobs, a mechanical progress needle, dot-matrix LCD, and a paper processing ledger.
-
-</details>
