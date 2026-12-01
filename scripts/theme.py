@@ -16,13 +16,12 @@ class Theme:
     primary: Ink
     secondary: Ink
     muted: Ink
-    accent: Ink
 
 
 DARK = Theme("dark", (13, 17, 23), Ink("#E8EEF5", .90), Ink("#A8B3BF", .88),
-             Ink("#838F9B", .85), Ink("#F5BC62", .92))
+             Ink("#838F9B", .85))
 LIGHT = Theme("light", (255, 255, 255), Ink("#1B1F24", .90), Ink("#40474F", .90),
-              Ink("#5A626B", .88), Ink("#AC3B1E", .92))
+              Ink("#5A626B", .88))
 THEMES = (DARK, LIGHT)
 
 AMBER = "#F5BC62"

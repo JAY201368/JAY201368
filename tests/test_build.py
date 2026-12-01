@@ -2,6 +2,7 @@
 
 from html import unescape
 from html.parser import HTMLParser
+from itertools import combinations
 from pathlib import Path
 import re
 import subprocess
@@ -12,15 +13,13 @@ import unittest
 from xml.etree import ElementTree as ET
 
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import build
 
 SVG = "{http://www.w3.org/2000/svg}"
-STEMS = ("rack-00-mainframe", "slot-01-coding-agent-neo", "slot-02-codex-castor",
-         "slot-03-maestro", "slot-04-hikari-daily", "slot-05-zf2lumix")
 NAMES = ("CodingAgentNeo", "codex-castor", "maestro", "HikariDaily", "zf2lumix")
 SURFACES = ("https://jay201368.github.io/codex-castor/", "https://jay201368.github.io/maestro/",
             "https://hikari.jay2312.top/", "https://jay201368.github.io/zf2lumix/")
@@ -50,40 +49,58 @@ class ProfileTests(unittest.TestCase):
         cls.overlays = list(build.overlays(cls.profile))
 
     def test_published_webp_sizes_animation_and_mattes(self):
-        expected = {f"{stem}-{mode}.webp" for stem in STEMS for mode in ("light", "dark")}
+        expected = {f"tv-monitor-{mode}.webp" for mode in ("light", "dark")}
         self.assertEqual({asset.name for asset in self.assets}, expected)
+        self.assertEqual({p.name for p in (ROOT / "hardware").iterdir()},
+                         {"tv-light.png", "tv-dark.png"})
         for asset in self.assets:
             with self.subTest(asset=asset.name), Image.open(asset) as image:
                 self.assertEqual(image.format, "WEBP")
-                mainframe = asset.stem.startswith("rack")
-                size = (1668, 712) if mainframe else (
-                    (828, 348) if asset.stem.startswith(("slot-01", "slot-02")) else (548, 372))
-                self.assertEqual(image.size, size)
-                self.assertLess(asset.stat().st_size, (800 if mainframe else 150)*1000)
-                self.assertEqual(image.is_animated, mainframe)
-                self.assertEqual(image.n_frames, 24 if mainframe else 1)
-                if mainframe:
-                    self.assertEqual(image.info["loop"], 0)
+                self.assertEqual(image.size, (1668, 1032))
+                self.assertLess(asset.stat().st_size, 1_000_000)
+                self.assertTrue(image.is_animated)
+                self.assertEqual(image.n_frames, 30)
+                self.assertEqual(image.info["loop"], 0)
+                durations = []
+                dwell_reels = []
                 canvas = (13, 17, 23) if asset.stem.endswith("dark") else (255, 255, 255)
                 for i in range(image.n_frames):
+                    slot, phase = divmod(i, 6)
                     image.seek(i)
                     image.load()
-                    if mainframe:
-                        self.assertEqual(image.info["duration"], 200)
-                        # Four complete blinks remain distinct after lossy compression.
-                        red = image.getpixel((1154, 596))[0]
-                        self.assertEqual(red > 150, i % 6 < 3)
-                    for x in (0, image.width-1):
-                        for y in (0, image.height-1):
-                            self.assertTrue(all(abs(a-b) <= 6 for a, b in
-                                                zip(image.getpixel((x, y))[:3], canvas)),
-                                            (i, x, y, image.getpixel((x, y)), canvas))
+                    durations.append(image.info["duration"])
+                    with self.subTest(frame=i):
+                        for x in (0, image.width-1):
+                            for y in (0, image.height-1):
+                                rgb = image.getpixel((x, y))[:3]
+                                self.assertLessEqual(max(abs(a-b) for a, b in zip(rgb, canvas)), 6)
+                        self.assertEqual(image.getpixel((1162, 874))[0] > 150, phase in (1, 2, 4))
+                        for channel in range(5):
+                            self.assertEqual(image.getpixel((248+54*channel, 874))[0] > 150, channel == slot)
+                        row = image.crop((849, 878, 1047, 879)).getchannel("R")
+                        fill_width = sum(row.histogram()[150:])
+                        self.assertAlmostEqual(fill_width, (0, 20, 50, 99, 149, 198)[phase], delta=2)
+                        title = image.crop((164, 610, 466, 655)).convert("L")
+                        if phase == 0:
+                            blank = title
+                            self.assertLess(blank.getextrema()[1], 50)
+                        elif phase == 1:
+                            warmup = ImageStat.Stat(ImageChops.difference(title, blank)).mean[0]
+                        elif phase == 2:
+                            full = ImageStat.Stat(ImageChops.difference(title, blank)).mean[0]
+                            self.assertAlmostEqual(warmup/full, .62, delta=.06)
+                            dwell_reels.append(image.crop((164, 560, 1144, 820)).convert("L"))
+                self.assertEqual(durations, [90, 110, 850, 850, 850, 850]*5)
+                self.assertEqual(sum(durations), 18_000)
+                for a, b in combinations(dwell_reels, 2):
+                    self.assertGreater(ImageStat.Stat(ImageChops.difference(a, b)).mean[0], 5)
 
     def test_overlay_xml_accessibility_and_local_references(self):
-        self.assertEqual({item.name for item in self.overlays}, {p.stem for p in self.assets})
+        self.assertCountEqual([(item.theme.key, item.slot) for item in self.overlays],
+                              [(key, slot) for key in ("dark", "light") for slot in range(6)])
         seen = set()
         for item in self.overlays:
-            with self.subTest(overlay=item.name):
+            with self.subTest(theme=item.theme.key, slot=item.slot):
                 content = item.svg
                 root = ET.fromstring(content)
                 self.assertEqual(root.tag, SVG + "svg")
@@ -91,11 +108,12 @@ class ProfileTests(unittest.TestCase):
                 title = root.find(SVG + "title")
                 self.assertTrue(title.text.strip())
                 self.assertEqual(root.get("aria-labelledby"), title.get("id"))
-                logo = root.find(f".//{SVG}g[@aria-label='JAY']/{SVG}path")
-                self.assertEqual(logo is not None, item.shell == "mainframe")
+                paths = root.findall(f".//{SVG}g[@aria-label='JAY']/{SVG}path")
+                self.assertEqual(len(paths), 0 if item.slot else 3)
+                for path in paths:
+                    self.assertRegex(path.get("d"), r"^M[0-9].*Z$")
                 ids = [node.get("id") for node in root.iter() if "id" in node.attrib]
                 self.assertEqual(len(ids), len(set(ids)))
-                self.assertTrue(all(i.startswith(item.name + "-") for i in ids))
                 self.assertTrue(seen.isdisjoint(ids))
                 seen.update(ids)
                 self.assertNotRegex(content.replace('xmlns="http://www.w3.org/2000/svg"', ""),
@@ -111,21 +129,21 @@ class ProfileTests(unittest.TestCase):
 
     def test_overlay_profile_copy_and_geometry(self):
         for item in self.overlays:
-            with self.subTest(overlay=item.name):
+            with self.subTest(theme=item.theme.key, slot=item.slot):
                 root = ET.fromstring(item.svg)
                 texts = ["".join(el.itertext()) for el in root.iter(SVG+"text")]
-                if item.shell == "mainframe":
+                if item.slot == 0:
                     identity = self.profile["identity"]
-                    self.assertEqual(root.get("viewBox"), "0 0 834 356")
+                    self.assertEqual(root.get("viewBox"), "0 0 834 516")
                     for value in (identity["role"], identity["degree"], identity["positioning"],
-                                  identity["institution"], f"{identity['unit']}  //  {identity['bench']}",
-                                  f"{identity['revision']}  ·  {identity['institute_code']}"):
+                                  identity["institution"], f"{identity['unit']}  //  ENGINEERING MONITOR",
+                                  f"{identity['revision']} · {identity['institute_code']}"):
                         self.assertIn(value, texts)
                     for i, track in enumerate(self.profile["tracks"]):
                         self.assertIn(track["title"].upper(), texts)
                         self.assertIn(track["tags"], texts)
-                        self.assertIn(f"{i+1:02} {track['node']}", texts)
-                        row = root.findall(f".//{SVG}rect[@y='{159+i*21}'][@width='4']")
+                        self.assertIn(f"{i+1:02}", texts)
+                        row = root.findall(f".//{SVG}rect[@y='{170+i*22}'][@width='4']")
                         self.assertEqual(len(row), 12)
                         self.assertEqual(sum(el.get("fill") != "#263022" for el in row),
                                          (12, 9, 6, 4)[i])
@@ -133,44 +151,48 @@ class ProfileTests(unittest.TestCase):
                         self.assertIn(trait["label"], texts)
                         self.assertIn(trait["code"], texts)
                 else:
-                    slot = int(item.name.split("-")[1])
+                    slot = item.slot
                     repo = self.profile["repositories"][slot-1]
-                    self.assertEqual(root.get("viewBox"), "0 0 414 174" if slot < 3 else "0 0 274 186")
-                    self.assertIn(f"SLOT {slot:02} · {repo['domain'].upper()}", texts)
-                    for value in [repo["name"], repo["stack"], repo["strip"], repo["priority"],
-                                  *repo["nodes"], *repo["summary"], "REPO ↗"]:
+                    self.assertEqual(root.get("viewBox"), "68 268 518 180")
+                    self.assertIn(f"PINNED REEL · CH {slot:02}/05 · {repo['domain'].upper()}", texts)
+                    self.assertIn(f"{repo['stack']}  ·  {repo['priority']}", texts)
+                    self.assertEqual(len(repo["summary"]), 2)
+                    for value in [repo["name"], repo["strip"], *repo["nodes"], *repo["summary"]]:
                         self.assertIn(value, texts)
 
     def test_readme_structure_links_and_copy(self):
         html = Markup(self.readme)
-        self.assertEqual(html.elements("p"), [{"align": "center"}]*4)
+        self.assertEqual(html.elements("p"), [{"align": "center"}]*2)
+        for tag in ("picture", "sub"):
+            self.assertEqual(html.elements(tag), [{}])
         self.assertEqual(html.elements("details"), [])
-        self.assertEqual(len(html.elements("picture")), 6)
-        self.assertEqual([a["href"] for a in html.elements("a")],
-                         [f"https://github.com/JAY201368/{n}" for n in NAMES] + list(SURFACES))
+        self.assertEqual([a["href"] for a in html.elements("a")], list(SURFACES))
         self.assertFalse(any(t in {"style", "script", "table"} or "style" in a for t, a in html.tags))
-        for i, (img, stem, w) in enumerate(zip(html.elements("img"), STEMS, (834, 414, 414, 274, 274, 274), strict=True)):
-            self.assertEqual(img["width"], str(w))
-            self.assertTrue(img["alt"])
-            self.assertEqual(img["src"], f"assets/{stem}-dark.webp")
-            sources = html.elements("source")[i*2:i*2+2]
-            self.assertEqual(sources, [{"media": f"(prefers-color-scheme: {mode})",
-                                        "srcset": f"assets/{stem}-{mode}.webp"} for mode in ("dark", "light")])
+        img, = html.elements("img")
+        self.assertEqual(img["width"], "834")
+        self.assertEqual(img["src"], "assets/tv-monitor-dark.webp")
+        self.assertEqual(html.elements("source"), [
+            {"media": f"(prefers-color-scheme: {mode})", "srcset": f"assets/tv-monitor-{mode}.webp"}
+            for mode in ("dark", "light")])
+        self.assertIn("Undergraduate, Software Institute, Nanjing University", img["alt"])
+        self.assertIn("JAY", img["alt"])
+        self.assertIn(", ".join(f"{i:02} {t['title']}" for i, t in enumerate(self.profile["tracks"], 1)),
+                      img["alt"])
+        self.assertIn(", ".join(NAMES), img["alt"])
         copy = unescape(self.readme)
-        self.assertEqual(len(re.findall(r"^<sub><code>LIVE SURFACES</code>.*</sub>$",
-                                        self.readme, re.MULTILINE)), 1)
+        bar = re.findall(r"^<sub><code>LIVE SURFACES</code>.*</sub>$", copy, re.MULTILINE)
+        self.assertEqual(len(bar), 1)
         for surface in self.profile["surfaces"]:
-            self.assertIn(surface["label"] + " ↗", copy)
+            self.assertIn(f'<a href="{surface["url"]}">{surface["label"]} ↗</a>', bar[0])
         self.assertNotIn("How I Build", copy)
-        self.assertNotIn("profile.toml", copy)
-        self.assertNotIn("hardware/", copy)
 
     def test_english_copy_and_forbidden_services(self):
-        documents = [("README.md", self.readme), *((item.name, item.svg) for item in self.overlays)]
+        documents = [("README.md", self.readme), *((f"{item.theme.key}/{item.slot}", item.svg) for item in self.overlays)]
         for name, markup in documents:
             with self.subTest(file=name):
                 copy = unescape(markup)
-                for forbidden in ("jay201368" + ".blog", "shields" + ".io", "github-readme" + "-stats"):
+                for forbidden in ("jay201368" + ".blog", "shields" + ".io", "github-readme" + "-stats",
+                                  "static build", "zero-ext-deps", "profile.toml", "hardware/"):
                     self.assertNotIn(forbidden, copy.lower())
                 # Allow the instrument's printed punctuation and arrow, excluding emoji
                 # code points, presentation selectors, and composed emoji sequences.

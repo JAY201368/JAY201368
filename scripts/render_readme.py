@@ -1,9 +1,6 @@
-"""GitHub profile markup. Keep adjacent linked pictures in normal inline flow."""
+"""GitHub profile markup. One broadcast monitor and live surfaces."""
 
 from html import escape
-from urllib.parse import quote
-
-from render_modules import stem
 
 
 def picture(asset, width, alt):
@@ -27,18 +24,10 @@ def render(profile):
     identity = profile["identity"]
     focus = ", ".join(f"{i:02} {track['title']}" for i, track in enumerate(profile["tracks"], 1))
     role = identity["role"].replace(" · ", ", ")
-    hero_alt = f"{identity['name']} — {role}. Focus in descending priority: {focus}."
-    blocks = [centered([picture("rack-00-mainframe", 834, hero_alt)])]
-    repos = profile["repositories"]
-    for bay, width in (("A", 414), ("B", 274)):
-        cards = []
-        for slot, repo in enumerate(repos, 1):
-            if repo["bay"] != bay:
-                continue
-            url = f"https://github.com/{quote(identity['account'], safe='')}/{quote(repo['name'], safe='')}"
-            alt = f"Slot {slot:02} — {repo['name']}. {' '.join(repo['summary'])}"
-            cards.append(f'<a href="{url}">{picture(stem(slot, repo), width, alt)}</a>')
-        blocks.append(centered(cards))
+    reel = ", ".join(repo["name"] for repo in profile["repositories"])
+    hero_alt = (f"{identity['name']} — {role}. {identity['positioning']} "
+                f"Focus in descending priority: {focus}. Pinned reel: {reel}.")
+    blocks = [centered([picture("tv-monitor", 834, hero_alt)])]
     links = [f'<a href="{escape(surface["url"])}">{escape(surface["label"])} ↗</a>'
              for surface in profile["surfaces"]]
     blocks.append(centered(["<sub>" + " · ".join(["<code>LIVE SURFACES</code>", *links]) + "</sub>"]))

@@ -7,8 +7,7 @@ from tempfile import TemporaryDirectory
 import tomllib
 
 from composite import Overlay, encode
-import render_mainframe
-import render_modules
+import render_monitor
 import render_readme
 from theme import THEMES
 
@@ -18,12 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def overlays(profile):
     for theme in THEMES:
-        yield Overlay(f"rack-00-mainframe-{theme.key}", "mainframe", theme,
-                      render_mainframe.render(profile, theme))
+        yield Overlay(theme, 0, render_monitor.base(profile, theme))
         for slot, repo in enumerate(profile["repositories"], 1):
-            name = render_modules.stem(slot, repo)
-            yield Overlay(f"{name}-{theme.key}", f"bay-{repo['bay'].lower()}", theme,
-                          render_modules.render(slot, repo, theme))
+            yield Overlay(theme, slot, render_monitor.slide(slot, repo, theme))
 
 
 def publish(root, generated, check):

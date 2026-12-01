@@ -22,10 +22,6 @@ def path(parent, d, fill="none", **attrs):
     return add(parent, "path", d=d, fill=fill, **attrs)
 
 
-def circle(parent, cx, cy, r, fill, **attrs):
-    return add(parent, "circle", cx=cx, cy=cy, r=r, fill=fill, **attrs)
-
-
 def label(parent, x, y, content, size, color, *, sans=False, **attrs):
     node = add(parent, "text", x=x, y=y, font_size=size, fill=color,
                font_family=SANS if sans else MONO, **attrs)
@@ -81,16 +77,16 @@ def glass(s, x, y, w, h, radius):
     clip = add(s.defs, "clipPath", id=s.id("viewport"))
     rect(clip, x, y, w, h, "white", radius)
     group = add(s.root, "g", clip_path=s.paint("viewport"))
-    rect(group, x, y, w, h, s.paint("scan"), opacity=.14)
+    rect(group, x, y, w, h, s.paint("scan"), opacity=.13)
     return group
 
 
 def phosphor_bloom(s):
     bloom = add(s.defs, "filter", id=s.id("bloom"), x="-20%", y="-45%",
                 width="140%", height="190%")
-    add(bloom, "feGaussianBlur", stdDeviation="1.6")
+    add(bloom, "feGaussianBlur", stdDeviation="1.5")
     transfer = add(bloom, "feComponentTransfer")
-    add(transfer, "feFuncA", type="linear", slope=".42")
+    add(transfer, "feFuncA", type="linear", slope=".40")
     merge = add(bloom, "feMerge")
     add(merge, "feMergeNode")
     add(merge, "feMergeNode", in_="SourceGraphic")
@@ -107,24 +103,21 @@ def jay_logo(parent, x, y, color, scale=1, **attrs):
         add(g, "path", d=outline, fill_rule="evenodd")
 
 
-def trace(parent, x1, x2, y, color, bidirectional=False):
+def trace(parent, x1, x2, y, color):
     path(parent, f"M{x1} {y}H{x2}m-3 -2.4 3 2.4 -3 2.4", stroke=color)
-    if bidirectional:
-        path(parent, f"M{x1+3} {y-2.4}l-3 2.4 3 2.4", stroke=color)
 
 
 def schematic(s, x, y, w, h, nodes, duplex):
-    window = glass(s, x, y, w, h, 3)
-    bus = add(window, "g", filter=s.paint("bloom"))
-    gap = 18
+    bus = add(s.root, "g", filter=s.paint("bloom"))
+    gap = 24
     widths = [len(name)*6+14 for name in nodes]
-    free = w - sum(widths) - gap*(len(nodes)-1) - 20
-    left = x+10
+    free = w - sum(widths) - gap*(len(nodes)-1)
+    left = x
     cy = y+h/2
     for i, (name, width) in enumerate(zip(nodes, widths, strict=True)):
         width += free/len(nodes)
-        rect(bus, left, cy-8.5, width, 17, "none", 2, stroke=TRACE)
-        label(bus, left+width/2, cy+3.1, name, 9.5, AMBER, text_anchor="middle")
+        rect(bus, left, cy-11, width, 22, "none", 2, stroke=TRACE)
+        label(bus, left+width/2, cy+3.1, name, 10, AMBER, text_anchor="middle")
         left += width
         if i < len(nodes)-1:
             if duplex:

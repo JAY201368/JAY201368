@@ -3,32 +3,30 @@
 from dataclasses import dataclass
 from html import escape
 import math
-from pathlib import Path
 import subprocess
 from xml.etree import ElementTree as ET
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
-from render_mainframe import BUS_Y, GLASS, NODES
+from render_monitor import REEL_H, REEL_X, REEL_Y
 from theme import Theme
 
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 SCALE = 2
-FRAMES = 24
+DURATIONS = (90, 110, 850, 850, 850, 850)
+PROGRESS = (0, 10, 25, 50, 75, 100)
 
 
 @dataclass(frozen=True)
 class Overlay:
-    name: str
-    shell: str
     theme: Theme
+    slot: int
     svg: str
 
 
 def rasterize(overlays, work):
-    # Each theme occupies one column. Separate SVG documents keep filter and
-    # clipping coordinates local, even for cartridges sharing the same shell.
+    # Each theme occupies one column. SVG filters stay local to their document.
     positions = {}
     heights = {}
     column_width = 834
@@ -40,8 +38,8 @@ def rasterize(overlays, work):
         x = 0 if key == "dark" else column_width
         y = heights.get(key, 0)
         heights[key] = y + height
-        positions[overlay.name] = (x, y, x+width, y+height)
-        source = work / f"{overlay.name}.svg"
+        positions[key, overlay.slot] = (x, y, x+width, y+height)
+        source = work / f"{key}-{overlay.slot}.svg"
         source.write_text(overlay.svg, encoding="utf-8")
         tags.append(f'<img src="{escape(source.name)}" width="{width}" height="{height}" '
                     f'style="position:absolute;left:{x}px;top:{y}px">')
@@ -78,106 +76,71 @@ def rasterize(overlays, work):
 def shell_base(source, size, canvas):
     with Image.open(source) as master:
         photo = master.convert("RGB").resize(size, Image.Resampling.LANCZOS)
-    # Only the outside two pixels become solid canvas. Two fractional steps
-    # retain the original shadow where the photographed edge meets the matte.
+    # Feather only the outermost native pixels, clear of the feet and cabinet lip.
     mask = Image.new("L", size)
     draw = ImageDraw.Draw(mask)
-    for inset, weight in enumerate((255, 255, 100, 28)):
-        draw.rectangle((inset, inset, size[0]-1-inset, size[1]-1-inset), outline=weight)
-    if canvas == (13, 17, 23):
-        # The dark studio backdrop runs a few pixels past the rack ears. Lift
-        # its near-black pixels into the canvas while retaining the bright lip.
-        margin = Image.new("L", size)
-        edge = ImageDraw.Draw(margin)
-        for inset in range(12):
-            weight = min(255, (12-inset)*40)
-            edge.rectangle((inset, inset, size[0]-1-inset, size[1]-1-inset), outline=weight)
-        backdrop = photo.convert("L").point(lambda v: max(0, min(255, (24-v)*20)))
-        mask = ImageChops.lighter(mask, ImageChops.multiply(margin, backdrop))
-    return Image.composite(Image.new("RGB", size, canvas), photo, mask).convert("RGBA")
+    for inset in range(12):
+        alpha = round(255 * min(1, (12-inset)/8))
+        draw.rectangle((inset, inset, size[0]-1-inset, size[1]-1-inset), outline=alpha)
+    return Image.composite(Image.new("RGB", size, canvas), photo, mask)
 
 
-def glow(mask, color, radius, strength):
-    halo = mask.filter(ImageFilter.GaussianBlur(radius)).point(lambda a: round(a*strength))
-    sprite = Image.new("RGBA", mask.size, color)
-    sprite.putalpha(halo)
-    return sprite
-
-
-def frames(base):
-    # All sprites and masks below are in native Retina pixels.
-    dot = Image.new("L", (32, 32))
-    ImageDraw.Draw(dot).ellipse((12, 12, 20, 20), fill=255)
-    packet = glow(dot, (255, 171, 58), 3.5, .85)
-    ImageDraw.Draw(packet).ellipse((13, 13, 19, 19), fill=(255, 208, 129, 255))
-
-    block = Image.new("L", (28, 36))
-    ImageDraw.Draw(block).rectangle((8, 8, 19, 27), fill=255)
-    cursor = glow(block, (245, 188, 98), 3, .42)
-    ImageDraw.Draw(cursor).rectangle((8, 8, 19, 27), fill=(245, 188, 98, 255))
-
-    jewel = Image.new("L", (72, 72))
-    ImageDraw.Draw(jewel).ellipse((24, 24, 48, 48), fill=255)
-    led = glow(jewel, (73, 242, 131), 8, 1)
-    led_alpha = led.getchannel("A")
-
-    gx, gy, gw, gh = (n*SCALE for n in GLASS)
-    cavity = Image.new("L", (gw, gh))
-    ImageDraw.Draw(cavity).rounded_rectangle((0, 0, gw-1, gh-1), radius=24, fill=255)
-    cavity = cavity.filter(ImageFilter.GaussianBlur(1))
-    band = 16*SCALE
-    scan = Image.new("RGBA", (gw, gh), (252, 188, 99))
-    # Each phase starts and ends outside the cavity, making wraparound continuous.
-    for i in range(FRAMES):
-        frame = base.copy()
-        mask = Image.new("L", (gw, gh))
-        top = round(-band + (gh+band)*i/FRAMES)
-        draw = ImageDraw.Draw(mask)
-        for dy in range(band):
-            alpha = round(10 * math.sin(math.pi*dy/(band-1))**2)
-            draw.line((0, top+dy, gw-1, top+dy), fill=alpha)
-        scan.putalpha(ImageChops.multiply(mask, cavity))
-        frame.alpha_composite(scan, (gx, gy))
-
-        # Eight samples per gap. Clip the whole sprite (including its bloom)
-        # at the package walls, so it disappears into each node before exiting.
-        segment, step = divmod(i, 8)
-        left = SCALE*NODES[segment][1] + 2
-        right = SCALE*NODES[segment+1][0] - 2
-        center = round(left-8 + (right-left+16)*step/7)
-        origin = center - packet.width//2
-        start, end = max(left, origin), min(right, origin+packet.width)
-        if start < end:
-            frame.alpha_composite(packet.crop((start-origin, 0, end-origin, packet.height)),
-                                  (start, BUS_Y*SCALE-16))
-        if i % 6 < 3:
-            frame.alpha_composite(cursor, (574*SCALE-8, 293*SCALE-8))
-        intensity = .23 + .15*math.sin(math.tau*i/FRAMES)
-        led.putalpha(led_alpha.point(lambda a: round(a*intensity)))
-        frame.alpha_composite(led, (642*SCALE-36, 65*SCALE-36))
-        yield frame.convert("RGB")
+def frames(base, slides):
+    origin = (REEL_X*SCALE, REEL_Y*SCALE)
+    # A diffused optical halo brightens the photographed jewel through its lens.
+    jewel = Image.new("L", (48, 48))
+    ImageDraw.Draw(jewel).ellipse((14, 14, 34, 34), fill=255)
+    jewel = jewel.filter(ImageFilter.GaussianBlur(5))
+    led = Image.new("RGB", jewel.size, (101, 250, 140))
+    for slot, slide in enumerate(slides):
+        selected = base.copy()
+        cut = REEL_H*SCALE
+        strip = slide.crop((0, cut, slide.width, slide.height))
+        selected.paste(strip, (origin[0], origin[1]+cut), strip)
+        reel = slide.crop((0, 0, slide.width, cut))
+        alpha = reel.getchannel("A")
+        warmup = alpha.point(lambda a: round(a*.62))
+        for phase, percent in enumerate(PROGRESS):
+            frame = selected.copy()
+            draw = ImageDraw.Draw(frame)
+            if phase == 0:
+                draw.line((82*SCALE, 353*SCALE, 572*SCALE-1, 353*SCALE), fill=(102, 84, 52))
+            else:
+                frame.paste(reel, origin, warmup if phase == 1 else alpha)
+                # Keep a one-native-pixel outline around the luminous fill.
+                right = 424*SCALE + round(198*percent/100)
+                bar = Image.new("L", (212, 20))
+                ImageDraw.Draw(bar).rectangle((7, 7, right-842, 12), fill=102)
+                frame.paste("#F5BC62", (842, 868, 1054, 888), bar.filter(ImageFilter.GaussianBlur(3)))
+                draw.rectangle((849, 875, right, 880), fill="#F5BC62")
+            if phase in (1, 2, 4):
+                draw.rectangle((1156, 864, 1167, 883), fill="#F5BC62")
+            angle = math.tau * (slot*len(PROGRESS)+phase) / (len(slides)*len(PROGRESS))
+            intensity = .21 + .17*math.sin(angle)
+            frame.paste(led, (668*SCALE-24, 138*SCALE-24),
+                        jewel.point(lambda a: round(a*intensity)))
+            yield frame
 
 
 def encode(overlays, hardware, work):
     images = rasterize(overlays, work)
     outputs = {}
     for overlay in overlays:
-        image = images[overlay.name]
-        master = hardware / f"{overlay.shell}-{overlay.theme.key}.png"
-        base = Image.alpha_composite(shell_base(master, image.size, overlay.theme.canvas), image)
-        target = work / f"{overlay.name}.webp"
-        if overlay.shell == "mainframe":
-            paths = []
-            for i, frame in enumerate(frames(base)):
-                path = work / f"frame-{i:02}.png"
-                frame.save(path, compress_level=1)
-                paths.append(path)
-            cmd = ["img2webp", "-loop", "0", "-d", "200", "-lossy", "-q", "86",
-                   "-m", "4", *paths, "-o", target]
-        else:
-            path = work / "cartridge.png"
-            base.convert("RGB").save(path, compress_level=1)
-            cmd = ["cwebp", "-quiet", "-q", "90", "-m", "6", path, "-o", target]
-        subprocess.run(cmd, check=True)
+        if overlay.slot:
+            continue
+        theme = overlay.theme
+        key = theme.key
+        ink = images[key, 0]
+        base = shell_base(hardware / f"tv-{key}.png", ink.size, theme.canvas)
+        base.paste(ink, (0, 0), ink)
+        slides = [images[key, slot] for slot in range(1, 6)]
+        target = work / f"tv-monitor-{key}.webp"
+        cmd = ["img2webp", "-loop", "0", "-lossy", "-q", "84", "-m", "4"]
+        for i, frame in enumerate(frames(base, slides)):
+            # Raw PPM avoids spending the compositor budget compressing temporary PNGs.
+            path = work / f"frame-{i:02}.ppm"
+            frame.save(path)
+            cmd.extend(["-d", str(DURATIONS[i % len(DURATIONS)]), path])
+        subprocess.run([*cmd, "-o", target], check=True)
         outputs[f"assets/{target.name}"] = target.read_bytes()
     return outputs

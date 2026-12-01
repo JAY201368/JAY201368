@@ -61,7 +61,7 @@ bay = "A"
 domain = "Agent Systems"
 stack = "PYTHON 3.12"
 nodes = ["LLM", "6 TOOLS", "JSONL", "COMPACT"]
-summary = ["Local coding agent runtime built from scratch.", "Zero frameworks, permission walls & linear resume."]
+summary = ["Local coding agent runtime built from scratch in Python 3.12.", "Zero frameworks, explicit permission walls & linear resume."]
 strip = "CLI  ·  HTTP/SSE  ·  VUE WEB GUI"
 priority = "P1 CORE"
 
@@ -72,7 +72,7 @@ bay = "A"
 domain = "Systems & Workflow"
 stack = "PYTHON · MCP"
 nodes = ["GEMINI ARCH", "ASYNC MCP", "CODEX"]
-summary = ["Zero-dependency async MCP bridge & orchestrator.", "Zero polling, Git worktree isolation & telemetry."]
+summary = ["Zero-dependency async MCP bridge pairing architect & worker.", "Zero polling, isolated Git worktrees & live telemetry."]
 strip = "7 MCP TOOLS  ·  CODEX MONITOR  ·  SKILL"
 priority = "P1 · P2"
 
@@ -83,7 +83,7 @@ bay = "B"
 domain = "Skills"
 stack = "PYTHON"
 nodes = ["GRILL", "SPEC", "STAGE"]
-summary = ["Requirement-driven Codex skill", "with durable contracts, tiered", "subagents & stage gates."]
+summary = ["Requirement-driven Codex skill for staged software delivery.", "Durable project contracts, tiered subagents & acceptance gates."]
 strip = "CODEX SKILL · GUIDE"
 priority = "P2"
 
@@ -94,7 +94,7 @@ bay = "B"
 domain = "Web"
 stack = "TS · LANGGRAPH"
 nodes = ["FOLD", "DIAL", "PLAN"]
-summary = ["Photography weather daily with", "folding broadsheet, 24h dial", "and Smyth-sewn field planner."]
+summary = ["Photography weather daily and tactile full-stack web planner.", "Folding broadsheet, 24h instrument dial & Smyth-sewn notebook."]
 strip = "WEB APP · DEMO"
 priority = "P3 · P4"
 
@@ -105,7 +105,7 @@ bay = "B"
 domain = "Photo"
 stack = "PYTHON · MACOS"
 nodes = ["14-BIT NEF", "S5M2 RW2"]
-summary = ["Offline Nikon Zf to S5M2 RW2", "desktop converter with knob,", "dot-matrix LCD & paper ledger."]
+summary = ["Offline Nikon Zf 14-bit NEF to S5M2-compatible RW2 converter.", "Detented calibration knob, dot-matrix LCD & paper run ledger."]
 strip = "DESKTOP · FILMSTRIP"
 priority = "P4"
 
