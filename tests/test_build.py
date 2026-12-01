@@ -144,7 +144,7 @@ class ProfileTests(unittest.TestCase):
     def test_readme_structure_links_and_copy(self):
         html = Markup(self.readme)
         self.assertEqual(html.elements("p"), [{"align": "center"}]*4)
-        self.assertEqual(html.elements("details"), [{}, {}])
+        self.assertEqual(html.elements("details"), [{}])
         self.assertEqual(len(html.elements("picture")), 6)
         self.assertEqual([a["href"] for a in html.elements("a")],
                          [f"https://github.com/JAY201368/{n}" for n in NAMES] + list(SURFACES))
@@ -157,20 +157,16 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(sources, [{"media": f"(prefers-color-scheme: {mode})",
                                         "srcset": f"assets/{stem}-{mode}.webp"} for mode in ("dark", "light")])
         copy = unescape(self.readme)
-        for repo in self.profile["repositories"]:
-            self.assertIn(f"| {repo['name']} |", copy)
-            self.assertIn(repo["mechanism"], copy)
-            self.assertIn(repo["craft"], copy)
         for item in self.profile["principles"]:
-            self.assertIn(f"- **{item['title']}**", copy)
+            self.assertIn(f"**{item['title']}** — {item['stance']}", copy)
+            self.assertIn(item["examples"], copy)
         self.assertEqual(len(re.findall(r"^<sub><code>LIVE SURFACES</code>.*</sub>$",
                                         self.readme, re.MULTILINE)), 1)
         for surface in self.profile["surfaces"]:
             self.assertIn(surface["label"] + " ↗", copy)
-        self.assertIn("Architecture Notes", copy)
-        self.assertIn("Engineering & Design Stance", copy)
-        self.assertIn("static hardware shells", copy)
-        self.assertIn("zero external runtime dependencies.", copy)
+        self.assertIn("How I Build", copy)
+        self.assertNotIn("profile.toml", copy)
+        self.assertNotIn("hardware/", copy)
 
     def test_english_copy_and_forbidden_services(self):
         documents = [("README.md", self.readme), *((item.name, item.svg) for item in self.overlays)]

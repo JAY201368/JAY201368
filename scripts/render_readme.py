@@ -23,10 +23,6 @@ def centered(items):
     return '<p align="center">\n' + "\n".join(items) + "\n</p>"
 
 
-def cell(value):
-    return escape(value, quote=False).replace("|", r"\|")
-
-
 def render(profile):
     identity = profile["identity"]
     focus = ", ".join(f"{i:02} {track['title']}" for i, track in enumerate(profile["tracks"], 1))
@@ -46,15 +42,14 @@ def render(profile):
     links = [f'<a href="{escape(surface["url"])}">{escape(surface["label"])} ↗</a>'
              for surface in profile["surfaces"]]
     blocks.append(centered(["<sub>" + " · ".join(["<code>LIVE SURFACES</code>", *links]) + "</sub>"]))
-    table = ["| System | Domain | Core Boundary &amp; Mechanism | Interface Craft |",
-             "| --- | --- | --- | --- |"]
-    for repo in repos:
-        table.append("| " + " | ".join(cell(repo[k]) for k in ("name", "domain", "mechanism", "craft")) + " |")
-    blocks.append("<details>\n<summary><strong>Architecture Notes</strong> — boundaries, "
-                  "mechanisms &amp; interface craft</summary>\n\n" + "\n".join(table) + "\n\n</details>")
-    bullets = [f"- **{cell(p['title'])}** — {cell(p['body'])}" for p in profile["principles"]]
-    blocks.append("<details>\n<summary><strong>Engineering &amp; Design Stance</strong> — four "
-                  "operating principles</summary>\n\n" + "\n".join(bullets)
-                  + "\n\nStatic profile generated deterministically from `profile.toml` and the static hardware shells in `hardware/` "
-                    "— zero external runtime dependencies.\n\n</details>")
+    sections = [
+        f"**{escape(p['title'], quote=False)}** — {escape(p['stance'], quote=False)}  \n{p['examples']}"
+        for p in profile["principles"]
+    ]
+    blocks.append(
+        "<details>\n"
+        "<summary><strong>How I Build</strong> — architecture, user experience, content &amp; interface craft</summary>\n\n"
+        + "\n\n".join(sections)
+        + "\n\n</details>"
+    )
     return "\n\n".join(blocks) + "\n"

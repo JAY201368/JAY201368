@@ -64,8 +64,6 @@ nodes = ["LLM", "6 TOOLS", "JSONL", "COMPACT"]
 summary = ["Local coding agent runtime built from scratch.", "Zero frameworks, permission walls & linear resume."]
 strip = "CLI  ·  HTTP/SSE  ·  VUE WEB GUI"
 priority = "P1 CORE"
-mechanism = "The session store appends numbered events to JSONL. On resume it distinguishes an incomplete final record from corruption earlier in the log."
-craft = "The Vue timeline groups tool calls into cards and brings permission requests into a dedicated approval dialog."
 
 [[repositories]]
 name = "codex-castor"
@@ -77,8 +75,6 @@ nodes = ["GEMINI ARCH", "ASYNC MCP", "CODEX"]
 summary = ["Zero-dependency async MCP bridge & orchestrator.", "Zero polling, Git worktree isolation & telemetry."]
 strip = "7 MCP TOOLS  ·  CODEX MONITOR  ·  SKILL"
 priority = "P1 · P2"
-mechanism = "The MCP server can fork a Git worktree at a chosen commit for a Codex task. Each review round keeps its own event log."
-craft = "The monitor puts the worker's model, reasoning effort and elapsed time beside its live activity."
 
 [[repositories]]
 name = "maestro"
@@ -90,8 +86,6 @@ nodes = ["GRILL", "SPEC", "STAGE"]
 summary = ["Requirement-driven Codex skill", "with durable contracts, tiered", "subagents & stage gates."]
 strip = "CODEX SKILL · GUIDE"
 priority = "P2"
-mechanism = "The workflow validator walks task dependencies to detect cycles and flags completed tasks whose prerequisites are still open."
-craft = "Acceptance items sit beside the work they govern, so a reviewer can trace a stage decision back to its contract."
 
 [[repositories]]
 name = "HikariDaily"
@@ -103,8 +97,6 @@ nodes = ["FOLD", "DIAL", "PLAN"]
 summary = ["Photography weather daily with", "folding broadsheet, 24h dial", "and Smyth-sewn field planner."]
 strip = "WEB APP · DEMO"
 priority = "P3 · P4"
-mechanism = "Account planner edits carry an operation ID and a notebook revision. A saved receipt lets the server recognize a retried edit."
-craft = "A folding weather sheet opens onto a 24-hour dial. The field planner gives the photographer a place to record a shooting plan."
 
 [[repositories]]
 name = "zf2lumix"
@@ -116,8 +108,6 @@ nodes = ["14-BIT NEF", "S5M2 RW2"]
 summary = ["Offline Nikon Zf to S5M2 RW2", "desktop converter with knob,", "dot-matrix LCD & paper ledger."]
 strip = "DESKTOP · FILMSTRIP"
 priority = "P4"
-mechanism = "The converter maps the Nikon mosaic into S5M2 geometry, encodes RW2 stripes, then decodes the file to check its samples and crop before saving."
-craft = "A filmstrip keeps the batch in view while a rotary control selects the conversion profile and a paper ledger records the run."
 
 [[surfaces]]
 label = "codex-castor Guide"
@@ -136,17 +126,21 @@ label = "zf2lumix Guide"
 url = "https://jay201368.github.io/zf2lumix/"
 
 [[principles]]
-title = "Architecture & Boundaries"
-body = "Give each boundary a contract. Write down what crosses it, who owns the state, and how work resumes after an interruption."
+title = "Systems & Architecture"
+stance = "Prefer explicit boundaries, inspectable state, and clean lifecycles over opaque framework abstractions."
+examples = "In [CodingAgentNeo](https://github.com/JAY201368/CodingAgentNeo), the coding loop, tool protocol, permission policy (ask/auto/deny), append-only JSONL history, and incremental context compaction are built from zero in Python 3.12. In [codex-castor](https://github.com/JAY201368/codex-castor) and [maestro](https://github.com/JAY201368/maestro), multi-agent delivery relies on zero-polling async dispatch, isolated Git worktrees, durable project contracts, and explicit stage gates."
 
 [[principles]]
 title = "User Experience"
-body = "Keep the next action in view. Let the person doing the work open the trace when a decision needs explaining."
+stance = "Disclose complexity by layer, keep user agency explicit, and fit each workflow to its real reading context."
+examples = "[codex-castor](https://github.com/JAY201368/codex-castor) surfaces live worker progress, active model, and reasoning effort in a zero-token monitor while letting the architect stay idle until wakeup. [HikariDaily](https://github.com/JAY201368/HikariDaily) stays local-first with explicit account import and sync, and re-architects its desktop spreads into single-page mobile reading rather than shrinking desktop views."
 
 [[principles]]
-title = "Editorial Precision"
-body = "Use the same name for an operation on its control, in the log, and in the guide."
+title = "Content Presentation"
+stance = "Separate computed facts from model prose, keep naming consistent, and cut filler or defensive disclaimers."
+examples = "[HikariDaily](https://github.com/JAY201368/HikariDaily) puts weather forecasts, solar geometry, and photography heuristics on one unified timeline while labeling each source honestly. [maestro](https://github.com/JAY201368/maestro) distills open-ended requirements into confirmed engineering records and illustrated guides that survive context resets."
 
 [[principles]]
-title = "Tactile Interface Craft"
-body = "Give a dial distinct stops and a display a readable resting state. Each visual cue should tell the operator something about the instrument."
+title = "Interface & Interaction Aesthetics"
+stance = "Default to calm editorial order; when using physical metaphors, honor real physical causality."
+examples = "[HikariDaily](https://github.com/JAY201368/HikariDaily) folds a morning broadsheet twice along creases into a camera bag as a 24-hour dial rises out, paired with a spread-paginated field handbook and a Smyth-sewn shooting planner. [zf2lumix](https://github.com/JAY201368/zf2lumix) wraps an offline 14-bit RAW pipeline in a mahogany-and-deep-green console with detented calibration knobs, a mechanical progress needle, dot-matrix LCD, and a paper processing ledger."
